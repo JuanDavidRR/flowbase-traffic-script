@@ -22,6 +22,11 @@ const UTM_SHARE = 0.85;
 // sessions that land with the #demo-request anchor in the URL.
 const DEMO_HASH_SHARE = 0.5;
 
+// For the same form profiles, share of sessions that explore the page before
+// reaching the form, so FAQ and billing events also show up among leads.
+const FAQ_BEFORE_FORM_SHARE = 0.35;
+const BILLING_BEFORE_FORM_SHARE = 0.25;
+
 const FIRST_NAMES = ["Ada", "Grace", "Alan", "Katherine", "Linus", "Margaret", "Tim", "Radia"];
 const LAST_NAMES = ["Lovelace", "Hopper", "Turing", "Johnson", "Torvalds", "Hamilton", "Cook", "Perlman"];
 const COMPANY_NAMES = ["Northpeak", "Lumen & Co", "Orbital Studio", "Fernway", "Kastle", "Bluewire", "Meridian Labs", "Driftwood Media"];
@@ -137,6 +142,27 @@ async function curiousReader(page) {
   await scrollDown(page, 300);
 }
 
+// Optional FAQ and billing toggle interactions for the form profiles.
+async function maybeExploreBeforeForm(page) {
+  if (Math.random() < FAQ_BEFORE_FORM_SHARE) {
+    const faqTriggers = await page.locator('[data-event="feature_expand"]').all();
+    const toOpen = faqTriggers.sort(() => 0.5 - Math.random()).slice(0, randomInt(1, 2));
+    for (const trigger of toOpen) {
+      await trigger.scrollIntoViewIfNeeded();
+      await trigger.click();
+      await humanPause();
+    }
+  }
+
+  if (Math.random() < BILLING_BEFORE_FORM_SHARE) {
+    const annualToggle = page.locator('[data-event="toggle_billing"][data-billing-period="annual"]').first();
+    if (await annualToggle.count()) {
+      await annualToggle.click();
+      await humanPause();
+    }
+  }
+}
+
 // Clicks the secondary CTA ("Pricing") from the hero, looks at plans,
 // toggles billing, but doesn't select one.
 async function pricingBrowser(page) {
@@ -170,6 +196,7 @@ async function converter(page) {
   if (Math.random() < 0.35) return;
 
   await scrollDown(page, 700);
+  await maybeExploreBeforeForm(page);
 
   const planButtons = await page.locator('[data-event="select_plan"]').all();
   if (planButtons.length > 0 && Math.random() < 0.5) {
@@ -191,6 +218,7 @@ async function formAbandoner(page) {
     await clickPrimaryCta(page);
   }
   await scrollDown(page, 1200);
+  await maybeExploreBeforeForm(page);
   await fillAndMaybeSubmitDemoForm(page, { submit: false });
 }
 
